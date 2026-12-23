@@ -236,3 +236,47 @@ func TestDiscoverSkipsUnsafeLinkPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestRename(t *testing.T) {
+	cfg, parked, linkDir := testCfg(t)
+	cfg.Sites["journal"] = config.SiteSettings{PHP: "7.4"} // stale, must be replaced
+	blog := filepath.Join(parked, "My Blog")
+
+	for _, bad := range [][2]string{{"my-blog", "Bad Name"}, {"my-blog", ""}, {"my-blog", "shop"}, {"my-blog", "my-blog"}, {"nope", "x"}} {
+		if Rename(cfg, bad[0], bad[1]) == nil {
+			t.Errorf("Rename(%q, %q) succeeded", bad[0], bad[1])
+		}
+	}
+
+	// parked site: new name, same folder, settings kept, old name gone
+	if err := Rename(cfg, "my-blog", "journal"); err != nil {
+		t.Fatal(err)
+	}
+	s, ok := Find(cfg, "journal")
+	if !ok || s.Path != blog || s.PHP != "8.2" || !s.Secure || !s.Linked {
+		t.Errorf("journal wrong: %+v", s)
+	}
+	if _, ok := Find(cfg, "my-blog"); ok {
+		t.Error("old name still served")
+	}
+	if !isDir(blog) {
+		t.Error("folder was touched")
+	}
+
+	// and back: the link is dropped again
+	if err := Rename(cfg, "journal", "my-blog"); err != nil {
+		t.Fatal(err)
+	}
+	if s, ok := Find(cfg, "my-blog"); !ok || s.Linked || !s.Secure || len(cfg.Links) != 2 {
+		t.Errorf("rename back: %+v links %v", s, cfg.Links)
+	}
+
+	// linked site whose configured name is not a slug
+	cfg.Links = []config.Link{{Name: "Bad Name!", Path: linkDir}}
+	if err := Rename(cfg, "bad-name", "good"); err != nil {
+		t.Fatal(err)
+	}
+	if s, ok := Find(cfg, "good"); !ok || s.Path != linkDir || len(cfg.Links) != 1 {
+		t.Errorf("linked rename: %+v links %v", s, cfg.Links)
+	}
+}

@@ -342,6 +342,23 @@ func (b *Backend) Unlink(name string) error {
 	return fmt.Errorf("site %q not found", name)
 }
 
+func (b *Backend) RenameSite(oldName, newName string) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !validName(newName) {
+		return fmt.Errorf("invalid site name %q", newName)
+	}
+	s := b.findLocked(oldName)
+	if s == nil {
+		return fmt.Errorf("site %q not found", oldName)
+	}
+	if b.findLocked(newName) != nil {
+		return fmt.Errorf("a site named %q already exists", newName)
+	}
+	s.name, s.linked = newName, true
+	return nil
+}
+
 func (b *Backend) SetSitePHP(site, version string) error {
 	time.Sleep(300 * time.Millisecond)
 	b.mu.Lock()

@@ -99,6 +99,9 @@ func (a *App) Park(dir string) error          { return a.mutated(a.b.Park(dir)) 
 func (a *App) Unpark(dir string) error        { return a.mutated(a.b.Unpark(dir)) }
 func (a *App) Link(name, path string) error   { return a.mutated(a.b.Link(name, path)) }
 func (a *App) Unlink(name string) error       { return a.mutated(a.b.Unlink(name)) }
+func (a *App) RenameSite(oldName, newName string) error {
+	return a.mutated(a.b.RenameSite(oldName, newName))
+}
 func (a *App) SetSitePHP(site, version string) error {
 	return a.mutated(a.b.SetSitePHP(site, version))
 }

@@ -3,6 +3,7 @@
 package sites
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -138,9 +139,12 @@ func build(cfg *config.Config, name, path string, linked bool) api.Site {
 }
 
 // Discover lists parked subfolders and links, sorted by name. A link wins over a
-// parked folder of the same name; between parked dirs the first one wins.
+// parked folder of the same name; between parked dirs the first one wins. A
+// parked folder that is itself linked is served only under its link name (this
+// is how renamed sites work, see Rename).
 func Discover(cfg *config.Config) ([]api.Site, error) {
 	byName := map[string]api.Site{}
+	linked := map[string]bool{} // normPath of every served link
 	for _, l := range cfg.Links {
 		name := l.Name
 		if !ValidName(name) {
@@ -158,6 +162,7 @@ func Discover(cfg *config.Config) ([]api.Site, error) {
 		}
 		if s := build(cfg, name, p, true); SafePath(s.Path) && SafePath(s.DocRoot) {
 			byName[name] = s
+			linked[normPath(p)] = true
 		}
 	}
 	for _, dir := range cfg.Parked {
@@ -182,7 +187,7 @@ func Discover(cfg *config.Config) ([]api.Site, error) {
 				}
 			}
 			name := Slug(n)
-			if !ValidName(name) {
+			if !ValidName(name) || linked[normPath(full)] {
 				continue
 			}
 			if _, dup := byName[name]; dup {
@@ -210,6 +215,42 @@ func Find(cfg *config.Config, name string) (api.Site, bool) {
 		}
 	}
 	return api.Site{}, false
+}
+
+// Rename changes the name a site is served under, in cfg only: the folder is never
+// touched. A parked site becomes a link to its own folder; renaming it back to
+// its folder's name drops that link again. Per-site settings move along.
+func Rename(cfg *config.Config, oldName, newName string) error {
+	if !ValidName(newName) {
+		return fmt.Errorf("invalid site name %q: use lowercase letters, digits and dashes", newName)
+	}
+	s, ok := Find(cfg, oldName)
+	if !ok {
+		return fmt.Errorf("no site named %q", oldName)
+	}
+	if _, taken := Find(cfg, newName); taken {
+		return fmt.Errorf("a site named %q already exists", newName)
+	}
+	if s.Linked {
+		for i, l := range cfg.Links {
+			// Discover serves hand-edited names like "My Api" as their slug
+			if l.Name == oldName || Slug(l.Name) == oldName {
+				cfg.Links = append(cfg.Links[:i], cfg.Links[i+1:]...)
+				break
+			}
+		}
+	}
+	// Settings left behind by an earlier site of the new name must not apply.
+	set, has := cfg.Sites[oldName]
+	delete(cfg.Sites, oldName)
+	delete(cfg.Sites, newName)
+	if has {
+		cfg.Sites[newName] = set
+	}
+	if n, ok := Find(cfg, newName); !ok || normPath(n.Path) != normPath(s.Path) {
+		cfg.Links = append(cfg.Links, config.Link{Name: newName, Path: s.Path})
+	}
+	return nil
 }
 
 func normPath(p string) string {

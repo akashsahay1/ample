@@ -29,6 +29,7 @@ Lists every site with its framework (Laravel, WordPress or PHP), path, PHP versi
 - **Park directory**: add a folder; all its subfolders become `<folder>.test`. Remove a parked folder to stop serving it (your files are never touched).
 - **PHP** dropdown per site: choose a version to isolate the site, or "default" to follow the default again. Apache is restarted to apply it.
 - **HTTPS toggle**: issues a certificate for the site and serves it on `https://<site>.test`.
+- **Rename…** (in a site's `⋯` menu, or `apnoro rename blog shop`): serve the project under a new name. The folder and database keep their names, and the PHP version and HTTPS setting carry over. A renamed project is shown as linked; unlinking it returns a project in a parked folder to its folder name. Update Laravel's `APP_URL` or the WordPress site URL yourself.
 - Click a site's domain to open it in your browser. Linked sites can be removed (unlinked).
 
 The first time a new site is created Apnoro asks the helper service to add it to the hosts file. If the helper is not running you will get a UAC prompt instead.

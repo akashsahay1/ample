@@ -58,6 +58,8 @@ export function ReadLog(arg1:string,arg2:number):Promise<string>;
 
 export function RemovePHP(arg1:string):Promise<void>;
 
+export function RenameSite(arg1:string,arg2:string):Promise<void>;
+
 export function RestartAll():Promise<void>;
 
 export function RestartService(arg1:string):Promise<void>;

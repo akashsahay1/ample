@@ -114,6 +114,10 @@ export function RemovePHP(arg1) {
   return window['go']['main']['App']['RemovePHP'](arg1);
 }
 
+export function RenameSite(arg1, arg2) {
+  return window['go']['main']['App']['RenameSite'](arg1, arg2);
+}
+
 export function RestartAll() {
   return window['go']['main']['App']['RestartAll']();
 }

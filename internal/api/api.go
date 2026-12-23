@@ -139,7 +139,8 @@ type Backend interface {
 	Unpark(dir string) error
 	Link(name, path string) error
 	Unlink(name string) error
-	SetSitePHP(site, version string) error // version "" = follow default
+	RenameSite(oldName, newName string) error // served name only; the folder is not touched
+	SetSitePHP(site, version string) error    // version "" = follow default
 	SetSiteSecure(site string, secure bool) error
 	NewProject(req NewProjectRequest, progress ProgressFunc) (Site, error)
 

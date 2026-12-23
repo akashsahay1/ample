@@ -193,7 +193,7 @@ with all args, stdio passthrough, same exit code. Must be fast (no network, no h
 
 ### `internal/core` + `cmd/apnoro` — owner: lead (after A & B)
 `core.New()` implements `api.Backend` by orchestrating the packages above.
-CLI: `apnoro start|stop|restart|status|sites|park|unpark|link|unlink|isolate|unisolate|secure|unsecure|php:list|php:install|php:use|php:remove|db:list|db:create|logs|open|setup|hosts apply|trust`.
+CLI: `apnoro start|stop|restart|status|sites|park|unpark|link|unlink|rename|isolate|unisolate|secure|unsecure|php:list|php:install|php:use|php:remove|db:list|db:create|logs|open|setup|hosts apply|trust`.
 
 ### GUI — owner: Agent C
 `main.go`, `app.go`, `tray*.go`, `internal/api/mock/`, `frontend/`. The Wails-bound `App`

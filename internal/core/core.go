@@ -553,6 +553,11 @@ func (c *Core) Unlink(name string) error {
 	})
 }
 
+// RenameSite changes the name a site is served under; its folder is not touched.
+func (c *Core) RenameSite(oldName, newName string) error {
+	return c.mutate(func(cfg *config.Config) error { return sites.Rename(cfg, oldName, newName) })
+}
+
 func (c *Core) siteSettings(site string, fn func(s *config.SiteSettings)) error {
 	return c.mutate(func(cfg *config.Config) error {
 		if _, ok := sites.Find(cfg, site); !ok {

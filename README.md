@@ -64,6 +64,7 @@ Run `apnoro <command> --help` for details. Global flag: `--home <dir>` overrides
 | `apnoro sites` | List all sites |
 | `apnoro park [dir]` / `unpark [dir]` / `parked` | Serve every folder in a directory as `<folder>.test`; stop; list |
 | `apnoro link [name]` / `unlink [name]` | Serve the current directory as `<name>.test`; remove |
+| `apnoro rename <site> <new-name>` | Serve a site under a new name (the folder is not renamed) |
 | `apnoro isolate <version> [--site name]` | Pin a site to a PHP version |
 | `apnoro unisolate [site]` | Follow the default PHP version again |
 | `apnoro secure [site]` / `unsecure [site]` | HTTPS on/off (defaults to the site for the current directory) |

@@ -146,6 +146,34 @@ func addSiteCommands(root *cobra.Command) {
 				return nil
 			},
 		},
+		&cobra.Command{
+			Use:   "rename <site> <new-name>",
+			Short: "Serve a site under a different name",
+			Long: `Change the name a site is served under. The project folder is not renamed, and
+the site keeps its PHP version and HTTPS setting. Addresses stored inside the
+project (Laravel APP_URL, WordPress site URL) are not changed.
+
+Example:
+  apnoro rename blog shop`,
+			GroupID: "sites",
+			Args:    cobra.ExactArgs(2),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				old, err := resolveSite(args[0])
+				if err != nil {
+					return err
+				}
+				name := strings.ToLower(args[1])
+				if err := backend().RenameSite(old.Name, name); err != nil {
+					return err
+				}
+				s, err := resolveSite(name)
+				if err != nil {
+					return err
+				}
+				ok("%s is now served at %s", old.Domain, s.URL)
+				return nil
+			},
+		},
 		isolateCmd(),
 		&cobra.Command{
 			Use:     "unisolate [site]",

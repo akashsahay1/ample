@@ -2,6 +2,14 @@
 
 All notable changes to Apnoro are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-23
+
+### Added
+- Rename a project from the Sites screen or with `apnoro rename <site> <new-name>`. The folder is not renamed; PHP version and HTTPS settings are kept.
+
+### Changed
+- A folder inside a parked directory that is also linked is now served only under its link name.
+
 ## [1.0.0] - 2026-10-02
 
 First release (Windows x64).

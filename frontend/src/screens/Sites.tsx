@@ -5,14 +5,14 @@ import {backend, PHPVersion, Site} from '../lib/api'
 import {basename, copyText, frameworkLabel, shortPath, slug} from '../lib/format'
 import {useApp} from '../state/AppState'
 import {useLoad} from '../state/useLoad'
-import {Button, Empty, IconButton, PageHeader, Toggle} from '../components/ui'
+import {Button, Empty, Field, IconButton, Modal, PageHeader, Toggle} from '../components/ui'
 import ConflictBanner from '../components/ConflictBanner'
 
 const ROW = 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_130px_110px_150px] items-center gap-4 px-5'
 
 const MENU_W = 192
 
-function MoreMenu({site, onUnlink}: {site: Site; onUnlink: () => void}) {
+function MoreMenu({site, onRename, onUnlink}: {site: Site; onRename: () => void; onUnlink: () => void}) {
   const {toast} = useApp()
   const [open, setOpen] = useState(false)
   // Fixed-position coordinates: the menu is portalled to <body> so the table
@@ -26,8 +26,8 @@ function MoreMenu({site, onUnlink}: {site: Site; onUnlink: () => void}) {
     if (!r) return
     const left = Math.max(8, Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 8))
     const below = window.innerHeight - r.bottom
-    // open upwards when the menu (~4 items) would not fit below the button
-    setPos(below < 190 && r.top > below ? {left, bottom: window.innerHeight - r.top + 4} : {left, top: r.bottom + 4})
+    // open upwards when the menu (~5 items) would not fit below the button
+    setPos(below < 210 && r.top > below ? {left, bottom: window.innerHeight - r.top + 4} : {left, top: r.bottom + 4})
   }
 
   useLayoutEffect(() => {
@@ -72,6 +72,9 @@ function MoreMenu({site, onUnlink}: {site: Site; onUnlink: () => void}) {
               Open document root
             </button>
           )}
+          <button role="menuitem" type="button" className={item} onClick={() => (setOpen(false), onRename())}>
+            Rename…
+          </button>
           {site.linked && (
             <button role="menuitem" type="button" className={`${item} text-danger`} onClick={() => (setOpen(false), onUnlink())}>
               Unlink site…
@@ -84,8 +87,75 @@ function MoreMenu({site, onUnlink}: {site: Site; onUnlink: () => void}) {
   )
 }
 
+function RenameModal({site, onClose}: {site: Site; onClose: () => void}) {
+  const {run} = useApp()
+  const [name, setName] = useState(site.name)
+  const [busy, setBusy] = useState(false)
+  const s = slug(name)
+  const domain = s + site.domain.slice(site.name.length)
+  const valid = !!s && s.length <= 63 && s !== site.name
+  const rename = async () => {
+    if (!valid || busy) return
+    setBusy(true)
+    const ok = await run(async () => {
+      await backend.RenameSite(site.name, s)
+      return true
+    }, `${site.domain} is now ${domain}`)
+    if (ok) onClose()
+    else setBusy(false)
+  }
+  const stored = site.framework === 'laravel' ? 'APP_URL in .env' : site.framework === 'wordpress' ? 'The site URL in the WordPress database' : ''
+  return (
+    <Modal
+      title={`Rename ${site.domain}`}
+      onClose={onClose}
+      dismissable={!busy}
+      footer={
+        <>
+          <Button disabled={busy} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" disabled={!valid || busy} onClick={rename}>
+            Rename
+          </Button>
+        </>
+      }
+    >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={e => {
+          e.preventDefault()
+          rename()
+        }}
+      >
+        <Field
+          label="Project name"
+          hint={
+            s.length > 63 ? (
+              'Use 63 characters or fewer.'
+            ) : s ? (
+              <>
+                Will be served at <span className="font-mono text-link">{domain}</span>
+              </>
+            ) : (
+              'Lowercase letters, digits and dashes.'
+            )
+          }
+        >
+          <input className="input text-sm" value={name} onChange={e => setName(e.target.value)} autoFocus spellCheck={false} />
+        </Field>
+        <p className="m-0 text-[13px] leading-relaxed text-muted">
+          The folder <span className="font-mono">{shortPath(site.path)}</span> is not renamed. {site.domain} will stop working.
+          {stored && ` ${stored} is not changed; update it yourself if it uses the old address.`}
+        </p>
+      </form>
+    </Modal>
+  )
+}
+
 function SiteRow({site, php, defaultPhp, last}: {site: Site; php: PHPVersion[]; defaultPhp: string; last: boolean}) {
   const {run, confirm} = useApp()
+  const [renaming, setRenaming] = useState(false)
   const installed = php.filter(p => p.installed)
   const eol = php.find(p => p.version === site.php)?.eol ?? false
   const value = site.isolated ? site.php : ''
@@ -136,6 +206,7 @@ function SiteRow({site, php, defaultPhp, last}: {site: Site; php: PHPVersion[]; 
         </IconButton>
         <MoreMenu
           site={site}
+          onRename={() => setRenaming(true)}
           onUnlink={async () => {
             const ok = await confirm({
               title: `Unlink ${site.domain}?`,
@@ -150,6 +221,7 @@ function SiteRow({site, php, defaultPhp, last}: {site: Site; php: PHPVersion[]; 
             if (ok) await run(() => backend.Unlink(site.name), `${site.domain} unlinked`)
           }}
         />
+        {renaming && createPortal(<RenameModal site={site} onClose={() => setRenaming(false)} />, document.body)}
       </div>
     </div>
   )
