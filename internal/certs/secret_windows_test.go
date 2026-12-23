@@ -39,7 +39,13 @@ func TestSecretKeyACL(t *testing.T) {
 			t.Errorf("key readable by broad group %s: %s", bad, sddl)
 		}
 	}
-	if !strings.Contains(sddl, sid) {
+	// Windows abbreviates well-known accounts (the built-in Administrator prints as
+	// "LA"), so round-trip the expected entry to get the same spelling.
+	want, err := windows.SecurityDescriptorFromString("D:(A;;FA;;;" + sid + ")")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(sddl, strings.TrimPrefix(want.String(), "D:")) {
 		t.Errorf("owner user %s missing: %s", sid, sddl)
 	}
 	if b, err := os.ReadFile(p); err != nil || !strings.Contains(string(b), "PRIVATE KEY") {
